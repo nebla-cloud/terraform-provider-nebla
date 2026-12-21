@@ -42,6 +42,13 @@ go test ./...        # unit tests
 `acctest/` is its own module, pinned to a commit of the panel. To test against another one, run
 `go get github.com/nebla-cloud/nebla@<commit>` in that folder.
 
+The tests behind the `e2e` tag create and delete real VMs. Run them only against a disposable or nested Proxmox VE, with
+the `E2E_*` settings from the panel's README and root SSH to that host:
+
+```sh
+cd acctest && go test -tags e2e -run TestReal -v -timeout 55m .
+```
+
 To try a local build, run `go build` and point Terraform at it in `~/.terraformrc` (`~/.tofurc` for OpenTofu):
 
 ```hcl

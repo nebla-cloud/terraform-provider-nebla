@@ -33,6 +33,8 @@ provider "nebla" {
   again. The plan warns about it. If the server does not shut down in time, the change fails unless `force_stop` is on.
 - **Importing servers.** Every resource can be imported by ID or name. The panel does not report a server's `ssh_keys`
   and `user_data`, so after an import the first values you set are recorded without replacing the server.
+  Networks and firewalls are left out until you add them to the configuration. The next plan then shows them as added,
+  and applying it leaves the ones the server already has as they are.
 - **Attaching firewalls.** Use `server_ids` or `label_selectors` on the firewall, or `firewall_ids` on the server, but
   not both for the same server. A side you leave out is never changed.
 - **Replacing a network.** A network can't be deleted while servers are on it. Take the servers off it first, or set

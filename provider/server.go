@@ -681,8 +681,12 @@ func (r *serverResource) whileStopped(ctx context.Context, id int64, force bool,
 }
 
 func (r *serverResource) stop(ctx context.Context, id int64, force bool) error {
-	err := r.c.act(ctx, func() (*nebla.Action, error) { return r.c.Servers.Shutdown(ctx, id) })
-	if err == nil {
+	var err error
+	// A guest that is still booting ignores the first request, and is up by the time that one gives up.
+	for range 2 {
+		if err = r.c.act(ctx, func() (*nebla.Action, error) { return r.c.Servers.Shutdown(ctx, id) }); ctx.Err() != nil {
+			return err
+		}
 		s, gerr := r.c.Servers.Get(ctx, id)
 		if gerr != nil {
 			return gerr
@@ -690,10 +694,9 @@ func (r *serverResource) stop(ctx context.Context, id int64, force bool) error {
 		if s.Status == nebla.ServerStatusOff {
 			return nil
 		}
-		err = fmt.Errorf("the server is still %s", s.Status)
-	}
-	if ctx.Err() != nil {
-		return err
+		if err == nil {
+			err = fmt.Errorf("the server is still %s", s.Status)
+		}
 	}
 	if !force {
 		return fmt.Errorf("the server did not shut down: %w. Shut it down yourself, or set force_stop = true to power it off", err)

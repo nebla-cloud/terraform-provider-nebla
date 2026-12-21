@@ -30,18 +30,27 @@ resource "nebla_server" "web" {
 }`, typ, extra)
 }
 
+func (p *panel) hangShutdown() {
+	vmid := *p.env.App.Ent.Server.Query().Where(server.ID(p.get("web").ID)).OnlyX(context.Background()).Vmid
+	p.env.App.PVE.HangShutdown = map[int]bool{vmid: true}
+}
+
 // A guest that ignores the shutdown is only powered off when the user allows it.
+func TestServerIgnoresShutdown(t *testing.T) {
+	p := newPanel(t)
+	p.run(
+		resource.TestStep{Config: oneServer("small", "")},
+		resource.TestStep{PreConfig: p.hangShutdown, Config: oneServer("large", ""), ExpectError: fails("did not shut down")},
+		resource.TestStep{Config: oneServer("small", ""), PlanOnly: true},
+	)
+}
+
 func TestServerForceStop(t *testing.T) {
 	p := newPanel(t)
 	p.run(
 		resource.TestStep{Config: oneServer("small", "")},
-		resource.TestStep{PreConfig: func() {
-			vmid := *p.env.App.Ent.Server.Query().Where(server.ID(p.get("web").ID)).OnlyX(context.Background()).Vmid
-			p.env.App.PVE.HangShutdown = map[int]bool{vmid: true}
-		}, Config: oneServer("large", ""), ExpectError: fails("did not shut down")},
-		resource.TestStep{Config: oneServer("small", ""), PlanOnly: true},
-		resource.TestStep{Config: oneServer("large", "force_stop = true"), ConfigPlanChecks: action(web, plancheck.ResourceActionUpdate),
-			Check: all(attr(web, "cores", "4"), attr(web, "status", "running"))},
+		resource.TestStep{PreConfig: p.hangShutdown, Config: oneServer("large", "force_stop = true"),
+			ConfigPlanChecks: action(web, plancheck.ResourceActionUpdate), Check: all(attr(web, "cores", "4"), attr(web, "status", "running"))},
 	)
 }
 

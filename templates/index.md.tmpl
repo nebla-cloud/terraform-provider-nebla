@@ -1,0 +1,30 @@
+---
+page_title: "Nebla Provider"
+description: |-
+  Manage the resources of a Nebla project.
+---
+
+# Nebla Provider
+
+Manage the servers, volumes, networks, firewalls and addresses of a [Nebla](https://nebla.dev) project with Terraform or
+OpenTofu.
+
+Create an API token with read and write access in the project's settings. A token belongs to one project, so use one
+provider block per project. Projects, members and admin settings can't be managed with a token.
+
+{{ tffile "examples/provider/provider.tf" }}
+
+## Good to know
+
+- **Stopping servers.** Changing `server_type` or a public address stops the server, applies the change and starts it
+  again. The plan warns about it. If the server does not shut down in time, the change fails unless `force_stop` is on.
+- **Importing servers.** Every resource can be imported by ID or name. The panel does not report a server's `ssh_keys`
+  and `user_data`, so after an import the first values you set are recorded without replacing the server.
+- **Attaching firewalls.** Use `server_ids` or `label_selectors` on the firewall, or `firewall_ids` on the server, but
+  not both for the same server. A side you leave out is never changed.
+- **Replacing a network.** A network can't be deleted while servers are on it. Take the servers off it first, or set
+  `create_before_destroy` on the network and give the new one another name and range.
+- **Busy resources.** The panel runs one action per server at a time. The provider waits for its turn for up to ten
+  minutes.
+
+{{ .SchemaMarkdown | trimspace }}

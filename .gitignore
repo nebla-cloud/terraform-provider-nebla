@@ -1,0 +1,7 @@
+/terraform-provider-nebla
+/dist/
+.terraform/
+*.tfstate*
+.terraform.lock.hcl
+.DS_Store
+.idea/

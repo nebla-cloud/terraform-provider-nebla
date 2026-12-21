@@ -3,12 +3,12 @@
 page_title: "nebla_floating_ip Resource - nebla"
 subcategory: ""
 description: |-
-  A public address that can move between running servers. The operating system inside the server also has to be told about it; new servers are not configured automatically when the address moves. See the floating IP guide https://nebla.dev/docs/floating-ips.
+  A public address that can move between running servers. The operating system inside the server also has to be told about it; new servers are not configured automatically when the address moves.
 ---
 
 # nebla_floating_ip (Resource)
 
-A public address that can move between running servers. The operating system inside the server also has to be told about it; new servers are not configured automatically when the address moves. See the [floating IP guide](https://nebla.dev/docs/floating-ips).
+A public address that can move between running servers. The operating system inside the server also has to be told about it; new servers are not configured automatically when the address moves.
 
 ## Example Usage
 

@@ -48,7 +48,7 @@ func (m *floatingIPModel) read(f *nebla.FloatingIP) {
 func (r *floatingIPResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "A public address that can move between running servers. The operating system inside the server also has to be told about it; " +
-			"new servers are not configured automatically when the address moves. See the [floating IP guide](https://nebla.dev/docs/floating-ips).",
+			"new servers are not configured automatically when the address moves.",
 		Attributes: map[string]schema.Attribute{
 			"id":                idAttribute(),
 			"name":              generatedNameAttribute(),

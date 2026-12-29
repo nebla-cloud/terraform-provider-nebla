@@ -53,6 +53,7 @@ type serverModel struct {
 	MemoryMB          types.Int64          `tfsdk:"memory_mb"`
 	DiskGB            types.Int64          `tfsdk:"disk_gb"`
 	Status            types.String         `tfsdk:"status"`
+	RootPassword      types.String         `tfsdk:"root_password"`
 }
 
 type serverNetworkModel struct {
@@ -176,6 +177,8 @@ func (r *serverResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"memory_mb": schema.Int64Attribute{Computed: true, MarkdownDescription: "Memory in MB."},
 			"disk_gb":   schema.Int64Attribute{Computed: true, MarkdownDescription: "Disk size in GB."},
 			"status":    schema.StringAttribute{Computed: true, MarkdownDescription: "Status, such as `running` or `off`."},
+			"root_password": schema.StringAttribute{Computed: true, Sensitive: true,
+				MarkdownDescription: "The first root password, made when the server has neither `ssh_keys` nor its own login in `user_data`. It works over SSH and must be changed at first login; later changes don't show here. It is stored in the state as plain text. Empty after an import, and with a panel too old to make one."},
 		},
 	}
 	rebuild := protectionAttribute("server")
@@ -291,6 +294,8 @@ func (r *serverResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 		return
 	}
 
+	// Only a new server gets a password.
+	set("root_password", old.RootPassword)
 	planGet("server_type", &plan.ServerType)
 	planGet("upgrade_disk", &plan.UpgradeDisk)
 	resize := !plan.ServerType.Equal(old.ServerType)
@@ -397,6 +402,7 @@ func (r *serverResource) Create(ctx context.Context, req resource.CreateRequest,
 		resp.Diagnostics.AddError("Cannot create server", err.Error())
 		return
 	}
+	m.RootPassword = types.StringPointerValue(res.RootPassword)
 	m.read(&res.Server)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &m)...)
 	if err := r.c.wait(ctx, append([]nebla.Action{res.Action}, res.NextActions...)...); err != nil {

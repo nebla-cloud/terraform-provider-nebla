@@ -5,7 +5,7 @@ go 1.27
 require (
 	github.com/hashicorp/terraform-plugin-framework v1.19.0
 	github.com/hashicorp/terraform-plugin-framework-validators v0.19.0
-	github.com/nebla-cloud/nebla/sdk v0.0.0-20261221014645-95ce99dfca4d
+	github.com/nebla-cloud/nebla/sdk v0.7.1-0.20261229070714-1ce60b159eed
 )
 
 require (

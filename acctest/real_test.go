@@ -85,6 +85,27 @@ func (p *realPanel) want(ip, cmd, out string) error {
 	return fmt.Errorf("guest %s: %s printed %q (%v), want %q", ip, cmd, got, err, out)
 }
 
+// passwordLogin retries until root's first password is accepted, which sshd answers by asking for a new one.
+func (p *realPanel) passwordLogin(ip, password string) error {
+	askpass := filepath.Join(p.t.TempDir(), "askpass")
+	if err := os.WriteFile(askpass, []byte("#!/bin/sh\nprintf '%s\\n' \"$E2E_GUEST_PASSWORD\"\n"), 0o700); err != nil {
+		return err
+	}
+	var out []byte
+	for deadline := time.Now().Add(4 * time.Minute); time.Now().Before(deadline); time.Sleep(5 * time.Second) {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		cmd := exec.CommandContext(ctx, "ssh", "-n", "-o", "ConnectTimeout=5", "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
+			"-o", "PreferredAuthentications=password", "-o", "NumberOfPasswordPrompts=1", "-J", p.host, "root@"+ip, "true")
+		cmd.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force", "E2E_GUEST_PASSWORD="+password)
+		out, _ = cmd.CombinedOutput()
+		cancel()
+		if strings.Contains(string(out), "Password change required") {
+			return nil
+		}
+	}
+	return fmt.Errorf("root can't log in to %s with the password in the state: %s", ip, out)
+}
+
 // inventory lists everything a run could leave on the host.
 func (p *realPanel) inventory() string {
 	out, err := p.sh(`cd /etc/pve && ls qemu-server/ firewall/ && cat firewall/cluster.fw; cat sdn/zones.cfg sdn/vnets.cfg sdn/subnets.cfg 2>/dev/null
@@ -428,7 +449,7 @@ import {
 	)
 }
 
-// A type change straight after create reaches a guest that is still booting.
+// A type change straight after create reaches a guest that is still booting, and its root password still works.
 func TestRealResizeWhileBooting(t *testing.T) {
 	p := newRealPanel(t)
 	cfg := func(typ string) string {
@@ -448,6 +469,7 @@ resource "nebla_server" "web" {
 					return fmt.Errorf("the VM has %q cores (%v)", v, err)
 				}
 				return nil
-			}))},
+			}),
+			resource.TestCheckResourceAttrWith(web, "root_password", func(v string) error { return p.passwordLogin(p.ip("web"), v) }))},
 	)
 }

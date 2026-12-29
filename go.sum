@@ -54,8 +54,8 @@ github.com/mattn/go-isatty v0.0.20 h1:xfD0iDuEKnDkl03q4limB+vH+GxLEtL/jb4xVJSWWE
 github.com/mattn/go-isatty v0.0.20/go.mod h1:W+V8PltTTMOvKvAeJH7IuucS94S2C6jfK/D7dTCTo3Y=
 github.com/mitchellh/go-testing-interface v1.14.1 h1:jrgshOhYAUVNMAJiKbEu7EqAwgJJ2JqpQmpLJOu07cU=
 github.com/mitchellh/go-testing-interface v1.14.1/go.mod h1:gfgS7OtZj6MA4U1UrDRp04twqAjfvlZyCfX3sDjEym8=
-github.com/nebla-cloud/nebla/sdk v0.0.0-20261221014645-95ce99dfca4d h1:JEWhMJ7t4+wZZUcjpr078Xp/tSWq1HofGy1Gxar+AQA=
-github.com/nebla-cloud/nebla/sdk v0.0.0-20261221014645-95ce99dfca4d/go.mod h1:20KKsqwTNqGmZTo4j6ILYalMcKV+JUJRtPnOGYJ7D+M=
+github.com/nebla-cloud/nebla/sdk v0.7.1-0.20261229070714-1ce60b159eed h1:4yXG1arBoa6NkDlVZ+mh79kofot2yb32nr6D61tvjUo=
+github.com/nebla-cloud/nebla/sdk v0.7.1-0.20261229070714-1ce60b159eed/go.mod h1:20KKsqwTNqGmZTo4j6ILYalMcKV+JUJRtPnOGYJ7D+M=
 github.com/oapi-codegen/nullable v1.2.0 h1:VflFkDW980KhBPiFF7nWSyjg+r4Obqj8lXipV0UkP5w=
 github.com/oapi-codegen/nullable v1.2.0/go.mod h1:KUZ3vUzkmEKY90ksAmit2+5juDIhIZhfDl+0PwOQlFY=
 github.com/oapi-codegen/runtime v1.10.0 h1:eEnOPCx217y3h1iTOvjHrTuDASQ3pf3yI7JsExO1fug=

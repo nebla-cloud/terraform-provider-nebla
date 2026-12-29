@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
 	"github.com/nebla-cloud/nebla/sdk/nebla"
 )
@@ -211,4 +212,63 @@ resource "nebla_network" "n" {
 			Check: all(attr(web, "networks.#", "1"), pair(web, "networks.0.network_id", "nebla_network.n", "id"),
 				resource.TestMatchResourceAttr(web, "networks.0.ip", fails(`^10\.61\.`)))},
 	)
+}
+
+func TestServerRootPassword(t *testing.T) {
+	p := newPanel(t)
+	cfg := func(name, extra string) string {
+		return fmt.Sprintf(`
+resource "nebla_ssh_key" "k" {
+  name       = "laptop"
+  public_key = %q
+}
+resource "nebla_server" "web" {
+  name        = %q
+  server_type = "small"
+  image       = "ubuntu"
+  location    = "eu-1"
+  %s
+}`, key1, name, extra)
+	}
+	var first string
+	is := func(want func(string) bool) resource.TestCheckFunc {
+		return resource.TestCheckResourceAttrWith(web, "root_password", func(v string) error {
+			if !want(v) {
+				return errors.New("unexpected root password")
+			}
+			return nil
+		})
+	}
+	p.run(
+		resource.TestStep{Config: cfg("web", ""), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+			plancheck.ExpectSensitiveValue(web, tfjsonpath.New("root_password"))}},
+			Check: is(func(v string) bool { first = v; return len(v) >= 12 })},
+		resource.TestStep{Config: cfg("web", ""), PlanOnly: true},
+		resource.TestStep{Config: cfg("web-2", ""), ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+			plancheck.ExpectResourceAction(web, plancheck.ResourceActionUpdate), knownPassword{}}},
+			Check: is(func(v string) bool { return v == first })},
+		// A replaced server has a new password.
+		resource.TestStep{Config: cfg("web-2", `user_data = "#cloud-config\npackages: [nginx]\n"`),
+			ConfigPlanChecks: action(web, plancheck.ResourceActionReplace),
+			Check:            is(func(v string) bool { return len(v) >= 12 && v != first })},
+		resource.TestStep{Config: cfg("web-2", "ssh_keys = [nebla_ssh_key.k.name]"),
+			ConfigPlanChecks: action(web, plancheck.ResourceActionReplace), Check: noAttr(web, "root_password")},
+		resource.TestStep{Config: cfg("web-3", "ssh_keys = [nebla_ssh_key.k.name]"), ConfigPlanChecks: resource.ConfigPlanChecks{
+			PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(web, plancheck.ResourceActionUpdate), knownPassword{}}},
+			Check: noAttr(web, "root_password")},
+	)
+}
+
+// knownPassword checks that an update does not plan a new root password.
+type knownPassword struct{}
+
+func (knownPassword) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	for _, rc := range req.Plan.ResourceChanges {
+		if rc.Address != web {
+			continue
+		}
+		if m, _ := rc.Change.AfterUnknown.(map[string]any); m["root_password"] == true {
+			resp.Error = errors.New("root_password is planned as unknown")
+		}
+	}
 }

@@ -69,6 +69,7 @@ resource "nebla_server" "example" {
 - `ipv4_address` (String) The public IPv4 address.
 - `ipv6_address` (String) The public IPv6 address.
 - `memory_mb` (Number) Memory in MB.
+- `root_password` (String, Sensitive) The first root password, made when the server has neither `ssh_keys` nor its own login in `user_data`. It works over SSH and must be changed at first login; later changes don't show here. It is stored in the state as plain text. Empty after an import, and with a panel too old to make one.
 - `status` (String) Status, such as `running` or `off`.
 
 <a id="nestedatt--backups"></a>
